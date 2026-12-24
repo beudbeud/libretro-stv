@@ -1480,7 +1480,13 @@ switch(Pipe_ID >> 24)
  // BRA 
  //
  BEGIN_OP_DLYIDIF(BRA)
-	UCRelDelayBranch((uint32)sign_x_to_s32(12, instr) << 1);
+	{
+	 const uint32 disp = (uint32)sign_x_to_s32(12, instr) << 1;
+	 const uint32 btarget = PC + disp;
+
+	 UCDelayBranch(btarget);
+	 IdleLoopCheck(btarget, disp);
+	}
  END_OP
 
 

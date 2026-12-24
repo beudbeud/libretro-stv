@@ -4,6 +4,7 @@
 #                     core library; skips itself on platforms without the JIT)
 #   stv_headless      runs the libretro core with no frontend: hashes of the
 #                     video/audio output plus ms/frame (see the file header)
+#   run_idle_skip.sh  same state, video and audio with and without ss.sh2.idle_skip
 #   run_dspjit_enc.sh checks the AArch64 encoders against GNU as (host script)
 #
 # mdfn_core exports its include directories, definitions and dependencies.

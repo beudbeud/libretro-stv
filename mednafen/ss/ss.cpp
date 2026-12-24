@@ -651,6 +651,7 @@ static INLINE bool EventHandler(const sscpu_timestamp_t timestamp)
 #endif
   sscpu_timestamp_t nt;
 
+  SH7095_WriteEpoch++;
   nt = e->event_handler(e->event_time);
 #ifdef SS_DIAG_STEPS
   SS_DiagEvents[e - events]++;
@@ -717,10 +718,193 @@ static bool SH2_NoSyncOp[256];
 static struct SS_DiagPrint { ~SS_DiagPrint() { fprintf(stderr, "sh2 steps: master=%llu slave=%llu\n", (unsigned long long)SS_DiagSteps[0], (unsigned long long)SS_DiagSteps[1]); fprintf(stderr, "events:"); for(unsigned i = 0; i < SS_EVENT__COUNT; i++) fprintf(stderr, " %u=%llu", i, (unsigned long long)SS_DiagEvents[i]); fprintf(stderr, "\n"); } } SS_DiagPrinter;
 #endif
 
+static sscpu_timestamp_t SlaveBound;	// What the slave is currently catching up to.
+
 static NO_INLINE void SH7095_SlaveSync(sscpu_timestamp_t bound_timestamp)
 {
+ SlaveBound = bound_timestamp;
+
  while(MDFN_LIKELY(bound_timestamp > CPU[1].timestamp))
   CPU[1].Step<1, false, false>();
+}
+
+//
+// Idle loop skipping(ss.sh2.idle_skip). Exact: the machine ends up in the state it would have reached by
+// running every iteration.
+//
+// Under relaxed sync, nothing but the CPU itself runs until its next bus access, the next event, or the time the
+// slave has to catch up to. When an iteration of a short loop did only cache hits and brought the CPU back to the
+// same state with every time shifted by the same amount, the next iterations can only do the same until that limit.
+//
+// SH7095_WriteEpoch covers memory and the other CPU, SlowReadCount the reads that have a cost or a side effect.
+// A loop counting a register down to zero is the one difference accepted between two iterations.
+//
+struct IdleLoopState
+{
+ uint32 target;
+ uint32 epoch;
+ uint32 slow_reads;
+ uint32 ftcsr_reads;
+ uint32 holdoff;
+ bool valid;
+
+ sscpu_timestamp_t timestamp;
+ sscpu_timestamp_t frt_lastts;
+ sscpu_timestamp_t times[4];
+ sscpu_timestamp_t WB_until[16];
+ uint32 R[16];
+ uint32 regs[10];
+};
+static IdleLoopState IdleLoop[2];
+
+// Times that did not move by the period, unless they are over and stay so.
+static INLINE uint32 IdleLoop_BadTimes(const sscpu_timestamp_t* now, const sscpu_timestamp_t* before, const unsigned count, const sscpu_timestamp_t start, const sscpu_timestamp_t period)
+{
+ uint32 bad = 0;
+
+ for(unsigned i = 0; i < count; i++)
+  bad |= (now[i] - before[i] != period) & ((now[i] != before[i]) | (now[i] > start));
+
+ return bad;
+}
+
+static INLINE void IdleLoop_SkipTimes(sscpu_timestamp_t* now, const sscpu_timestamp_t* before, const unsigned count, const sscpu_timestamp_t skip)
+{
+ for(unsigned i = 0; i < count; i++)
+  now[i] += (now[i] != before[i]) ? skip : 0;
+}
+
+// True if the loop's only effect is to count Rn down by one and leave at zero.
+static bool IdleLoop_IsCountdown(const uint32 target, const uint32 disp, const unsigned n)
+{
+ const uint32 branch = target - disp - 4;
+ unsigned dt = 0, add = 0, tst = 0;
+
+ if((target | branch) & 0x80000001)
+  return false;
+
+ for(uint32 A = target; ; A += 2)
+ {
+  const uint16 op = *(uint16*)(SH7095_FastMap[A >> SH7095_EXT_MAP_GRAN_BITS] + A);
+
+  if(op == (0x4010 | (n << 8)))
+   dt++;
+  else if(op == (0x70FF | (n << 8)))
+   add++;
+  else if(op == (0x2008 | (n << 8) | (n << 4)))
+   tst++;
+  else if(A == branch && ((op & 0xFD00) == 0x8900 || (op & 0xFD00) == 0x8D00))
+  {
+   if(!(op & 0x0200))	// BT, BT/S
+    return false;
+
+   if(!(op & 0x0400))	// No delay slot
+    break;
+  }
+  else if(op != 0x0009)
+   return false;
+
+  if(A == branch + 2)
+   break;
+ }
+
+ return (dt == 1 && !add && !tst) || (!dt && add == 1 && tst == 1);
+}
+
+template<unsigned which>
+static NO_INLINE void IdleLoop_Try(const uint32 target, const uint32 disp)
+{
+ SH7095& c = CPU[which];
+ IdleLoopState& s = IdleLoop[which];
+ const uint32 regs[10] = { c.PC, c.SR, c.GBR, c.VBR, c.MACH, c.MACL, c.PR, c.EPending, c.Pipe_ID, c.Pipe_IF };
+ sscpu_timestamp_t times[4] = { c.MA_until, c.MM_until, c.write_finish_timestamp, 0 };
+ const bool polls_frt = (s.ftcsr_reads != c.FTCSRReadCount);
+
+ if(s.valid)
+ {
+  const sscpu_timestamp_t period = c.timestamp - s.timestamp;
+  bool same = (period > 0) && !memcmp(regs, s.regs, sizeof(regs));
+  uint32 max_count = ~0U;
+  int counter = -1;
+
+  same = same && !(IdleLoop_BadTimes(c.WB_until, s.WB_until, 16, s.timestamp, period) | IdleLoop_BadTimes(times, s.times, 3, s.timestamp, period));
+
+  if(same && memcmp(c.R, s.R, sizeof(s.R)))
+  {
+   for(unsigned i = 0; same && i < 16; i++)
+   {
+    if(c.R[i] != s.R[i])
+    {
+     same = (counter < 0) && (c.R[i] == s.R[i] - 1) && c.R[i] > 2 && IdleLoop_IsCountdown(target, disp, i);
+     counter = i;
+     max_count = c.R[i] - 2;
+    }
+   }
+  }
+
+  // The access time of the FRT registers is rounded to 2 cycles, and FRT_WDT_NextTS overlooks OCRA when OCRB is further away.
+  if(same && polls_frt)
+   same = !(period & 1) && (c.FRT.lastts - s.frt_lastts == period) && !(c.FRT.OCR[0] > c.FRT.FRC && c.FRT.OCR[1] > c.FRT.OCR[0]);
+
+  if(!same)
+  {
+   s.valid = false;
+   s.holdoff = 32;
+   return;
+  }
+  //
+  const sscpu_timestamp_t limit = std::min<sscpu_timestamp_t>(which ? SlaveBound : next_event_ts, c.FRT_WDT_NextTS);
+
+  if(limit > c.timestamp + period && (which || SH7095_mem_timestamp < limit))
+  {
+   const uint32 count = std::min<uint32>((uint32)(limit - 1 - c.timestamp) / (uint32)period, max_count);
+   const sscpu_timestamp_t skip = count * period;
+   const sscpu_timestamp_t end = c.timestamp + skip;
+
+   if(counter >= 0)
+    c.R[counter] -= count;
+
+   IdleLoop_SkipTimes(c.WB_until, s.WB_until, 16, skip);
+   IdleLoop_SkipTimes(times, s.times, 3, skip);
+   c.MA_until = times[0];
+   c.MM_until = times[1];
+   c.write_finish_timestamp = times[2];
+
+   if(polls_frt)
+   {
+    c.timestamp = c.FRT.lastts + skip;
+    c.FRT_WDT_Update();
+   }
+   c.timestamp = end;
+  }
+ }
+ //
+ s.valid = true;
+ s.ftcsr_reads = c.FTCSRReadCount;
+ s.timestamp = c.timestamp;
+ s.frt_lastts = c.FRT.lastts;
+ memcpy(s.times, times, sizeof(s.times));
+ memcpy(s.WB_until, c.WB_until, sizeof(s.WB_until));
+ memcpy(s.R, c.R, sizeof(s.R));
+ memcpy(s.regs, regs, sizeof(s.regs));
+}
+
+template<unsigned which>
+static INLINE void SH7095_IdleLoop(const uint32 target, const uint32 disp)
+{
+ IdleLoopState& s = IdleLoop[which];
+
+ if(s.target != target || s.epoch != SH7095_WriteEpoch || s.slow_reads != CPU[which].SlowReadCount)
+ {
+  s.target = target;
+  s.epoch = SH7095_WriteEpoch;
+  s.slow_reads = CPU[which].SlowReadCount;
+  s.valid = false;
+ }
+ else if(s.holdoff)
+  s.holdoff--;
+ else
+  IdleLoop_Try<which>(target, disp);
 }
 
 static void SH2_InitRelaxedSync(bool enable)
@@ -788,6 +972,7 @@ static INLINE int32 RunLoop_INLINE(EmulateSpecStruct* espec)
   //
   //
   Running = true;
+  SH7095_WriteEpoch++;
   ForceEventUpdates(eff_ts);
   do
   {
@@ -811,6 +996,8 @@ static INLINE int32 RunLoop_INLINE(EmulateSpecStruct* espec)
     }
     else if(DebugMode || !SH7095_BusSync || !SH2_NoSyncOp[CPU[0].Pipe_ID >> 24] || CPU[0].timestamp >= next_event_ts)
     {
+     SH7095_WriteEpoch++;
+     SlaveBound = CPU[0].timestamp;
      while(MDFN_LIKELY(CPU[0].timestamp > CPU[1].timestamp))
      {
       if(DebugMode)
@@ -1507,6 +1694,7 @@ static void MDFN_COLD InitCommon(unsigned cpucache_emumode, unsigned horrible_ha
   if(const char* e = getenv("MDFN_SS_SH2SYNC"))
    relaxed_sync = atoi(e) != 0;
   SH2_InitRelaxedSync(relaxed_sync);
+  SH7095_IdleSkip = relaxed_sync && MDFN_GetSettingB("ss.sh2.idle_skip");
  }
 
  if(PAL)
@@ -2609,6 +2797,7 @@ static const MDFNSetting SSSettings[] =
 
  { "ss.region_autodetect", MDFNSF_EMU_STATE | MDFNSF_UNTRUSTED_SAFE, gettext_noop("Attempt to auto-detect region of game."), NULL, MDFNST_BOOL, "1" },
  { "ss.sh2.relaxed_sync", MDFNSF_NOFLAGS, gettext_noop("Synchronize the slave SH-2 with the master only around bus accesses."), gettext_noop("Faster on games that keep both CPUs busy (Decathlete). Bus accesses stay ordered; cross-CPU interrupts and data written by the slave may be seen slightly later. 'data_cb' CPU cache mode only."), MDFNST_BOOL, "0" },
+ { "ss.sh2.idle_skip", MDFNSF_NOFLAGS, gettext_noop("Skip the iterations of the SH-2 idle loops."), gettext_noop("Same machine state as running them. Only with relaxed_sync."), MDFNST_BOOL, "1" },
  { "ss.vdp1.threaded", MDFNSF_NOFLAGS, gettext_noop("Render VDP1 instant draws on a separate thread."), gettext_noop("Only affects games using the VDP1INSTANT hack (Astra SuperStars, Decathlete, Virtua Fighter Kids). Same pixels as the inline path."), MDFNST_BOOL, "0" },
  { "ss.sound.threaded", MDFNSF_NOFLAGS, gettext_noop("Run the 68K and SCSP on a separate thread."), gettext_noop("Same command ordering as the inline path; the 68K may observe an SH-2 sound RAM write a few microseconds early."), MDFNST_BOOL, "1" },
  { "ss.scsp.dsp_jit", MDFNSF_NOFLAGS, gettext_noop("Compile the SCSP DSP program to native code."), gettext_noop("AArch64 only; the interpreter is used elsewhere. Bit-exact, no effect on emulation state."), MDFNST_BOOL, "1" },

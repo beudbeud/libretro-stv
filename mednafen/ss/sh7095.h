@@ -211,6 +211,10 @@ class SH7095 final
 
  sscpu_timestamp_t WB_until[16];
 
+ // Reads that are not plain cache hits, for SH7095_IdleLoop(). Not part of the machine state.
+ uint32 SlowReadCount;
+ uint32 FTCSRReadCount;
+
  //
  //
  // Cache:

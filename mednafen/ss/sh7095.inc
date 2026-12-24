@@ -116,6 +116,13 @@ static uint64 SS_DiagEvents[SS_EVENT__COUNT];
 #endif
 static void SH7095_SlaveSync(sscpu_timestamp_t bound_timestamp);
 
+// Idle loop skipping(ss.sh2.idle_skip), see SH7095_IdleLoop() in ss.cpp.
+static bool SH7095_IdleSkip = false;
+static uint32 SH7095_WriteEpoch = 0;	// Bumped by whatever may change memory or a CPU from the outside.
+
+template<unsigned which>
+static void SH7095_IdleLoop(uint32 target, uint32 disp);
+
 template<unsigned which, int NeedSlaveCall, bool CacheBypassHack, typename T, unsigned region, bool CacheEnabled, int32 IsInstr>
 static NO_INLINE MDFN_FASTCALL T C_MemReadRT(uint32 A) MDFN_HOT;
 
@@ -2398,12 +2405,14 @@ INLINE void SH7095::ExtBusWrite_INLINE(uint32 A, T V)
 template<unsigned w, bool SlavePenalty, typename T, bool BurstHax>
 static NO_INLINE MDFN_HOT T ExtBusRead_NI(uint32 A)
 {
+ CPU[w].SlowReadCount++;
  return CPU[w].ExtBusRead_INLINE<SlavePenalty, T, BurstHax>(A);
 }
 
 template<unsigned w, bool SlavePenalty, typename T>
 static NO_INLINE MDFN_HOT void ExtBusWrite_NI(uint32 A, T V)
 {
+ SH7095_WriteEpoch++;
  CPU[w].ExtBusWrite_INLINE<SlavePenalty, T>(A, V);
 }
 
@@ -2835,12 +2844,20 @@ INLINE void SH7095::MemWriteRT(uint32 A, T V)
 template<unsigned which, int NeedSlaveCall, bool CacheBypassHack, typename T, unsigned region, bool CacheEnabled, int32 IsInstr>
 static NO_INLINE MDFN_HOT MDFN_FASTCALL T C_MemReadRT(uint32 A)
 {
+ if(region == 7 && sizeof(T) == 1 && A == 0xFFFFFE11)
+  CPU[which].FTCSRReadCount++;
+ else if(region >= 2)
+  CPU[which].SlowReadCount++;
+
  return CPU[which].MemReadRT<which, NeedSlaveCall, CacheBypassHack, T, region, CacheEnabled, IsInstr>(A);
 }
 
 template<unsigned which, int NeedSlaveCall, typename T, unsigned region, bool CacheEnabled>
 static NO_INLINE MDFN_HOT MDFN_FASTCALL void C_MemWriteRT(uint32 A, T V)
 {
+ if(region >= 2)
+  SH7095_WriteEpoch++;
+
  CPU[which].MemWriteRT<which, NeedSlaveCall, T, region, CacheEnabled>(A, V);
 }
 
@@ -3337,16 +3354,30 @@ static const uint8 InstrDecodeTab[65536] =
 /* Remember to use with BEGIN_OP_DLYIDIF instead of BEGIN_OP */
 #define UCRelDelayBranch(disp) UCDelayBranch(PC + (disp))
 
+#define IdleLoopCheck(target, disp)							\
+{											\
+ if(!EmulateICache && !DebugMode && SH7095_IdleSkip && (uint32)(disp) >= (uint32)-32)	\
+  SH7095_IdleLoop<which>(target, disp);							\
+}
+
 #define CondRelBranch(cond, disp)	\
 {					\
  if(cond)				\
-  Branch(DebugMode, PC + (disp));	\
+ {					\
+  const uint32 btarget = PC + (disp);	\
+  Branch(DebugMode, btarget);		\
+  IdleLoopCheck(btarget, disp);		\
+ }					\
 }
 
 #define CondRelDelayBranch(cond, disp)	\
 {					\
  if(cond)				\
-  DelayBranch(PC + (disp));		\
+ {					\
+  const uint32 btarget = PC + (disp);	\
+  DelayBranch(btarget);			\
+  IdleLoopCheck(btarget, disp);		\
+ }					\
 }
 
 /* Reset/Poweron exception handling. */
