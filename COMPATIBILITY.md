@@ -5,9 +5,9 @@ launched and observed booting to title / attract / in-game during testing;
 "Untested" titles are standard 3-button/6-button games with no special hardware
 and are expected to work but have not been individually checked.
 
-**70 titles** — ✅ 25 verified · ⚠️ 1 limited · ❌ 2 non-functional · ▫️ 42 untested *(presumed OK)*
+**70 titles** — ✅ 27 verified · ⚠️ 1 limited · ❌ 2 non-functional · ▫️ 40 untested *(presumed OK)*
 
-Last verified: 2026-10-21.
+Last verified: 2026-12-27.
 
 | Game | Region | Special hardware | Status | Notes |
 |------|--------|------------------|--------|-------|
@@ -59,7 +59,7 @@ Last verified: 2026-10-21.
 | Mausuke no Ojama the World | JP |  | ▫️ Untested |  |
 | Microman Battle Charge | JP |  | ▫️ Untested |  |
 | Othello Shiyouyo | JP |  | ▫️ Untested |  |
-| Pro Mahjong Kiwame S | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
+| Pro Mahjong Kiwame S | JP | MAHJONG | ✅ Verified | headless 2026-12-27: in game with the joystick panel (default) and the mahjong panel (set in the test menu), every tile key checked |
 | Purikura Daisakusen | JP |  | ✅ Verified | Princess Clara Daisakusen — attract/gameplay running correctly |
 | Puzzle & Action: BoMulEul Chajara | JP |  | ▫️ Untested |  |
 | Puzzle & Action: Sando-R | JP |  | ▫️ Untested |  |
@@ -76,7 +76,7 @@ Last verified: 2026-10-21.
 | Taisen Tanto-R Sashissu!! | JP |  | ▫️ Untested |  |
 | Virtua Fighter Kids | JP |  | ▫️ Untested |  |
 | Virtua Fighter Remix | JP |  | ▫️ Untested |  |
-| Virtual Mahjong | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
+| Virtual Mahjong | JP | MAHJONG | ✅ Verified | headless 2026-12-27: in game, every tile key checked |
 | Virtual Mahjong 2: My Fair Lady | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
 | Wanpaku Safari | JP |  | ▫️ Untested |  |
 | Yatterman Plus | JP |  | ▫️ Untested |  |

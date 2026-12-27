@@ -870,7 +870,6 @@ static const STVGameInfo STVGI[] =
   }
  },
 
- // Broken
  {
   "Pro Mahjong Kiwame S",
   SMPC_AREA_JP,
@@ -886,7 +885,11 @@ static const STVGameInfo STVGI[] =
    { 0x0400000, 0x0400000, STV_MAP_16LE, "mpr18738.2" },
    { 0x0800000, 0x0400000, STV_MAP_16LE, "mpr18739.3" },
    { 0x0C00000, 0x0200000, STV_MAP_16LE, "mpr18740.4" },
-  }
+  },
+  false, /* has_rax */
+  false, /* has_printer */
+  /* From MAME's kiwames.nv. Without them: "panel type not set, run the test mode". */
+  { 0x4A, 0x10, 0x80, 0x00, 0x00, 0x12, 0x96, 0x82 },
  },
 
  {

@@ -102,6 +102,7 @@ struct STVGameInfo
  STVROMLayout rom_layout[16];
  bool has_rax;        /* Acclaim RAX sound board (Batman Forever) */
  bool has_printer;    /* Parallel printer on the IOGA (Stress Busters) */
+ uint8 eeprom_settings[8]; /* Game settings of a new EEPROM, when the ones in the ROM header (all 0 here) don't let the game start */
 };
 
 const STVGameInfo* DB_LookupSTV(const std::string& fname, Stream* s,

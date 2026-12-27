@@ -105,6 +105,8 @@ Pro Mahjong Kiwame S, Virtual Mahjong, Virtual Mahjong 2 and Danchi de Hanafuda 
 
 Start, Select (coin), L3 (Test) and R3 (Service) are unchanged. Player 2 has the same layout on the second pad.
 
+Pro Mahjong Kiwame S starts with a regular joystick panel instead: Left / Right move the cursor and Y discards. To use the mahjong panel, open the test menu (L3), choose *KIWAME S* (R3 moves, L3 selects), press L3 at the panel question, confirm, then leave with *EXIT*.
+
 A keyboard also works for player 1, with MAME's default keys: **A**–**N** for the tiles, **Left Ctrl** Kan, **Left Alt** Pon, **Space** Chi, **Left Shift** Reach, **Z** Ron, **3** Bet, **Y** Flip-Flop, **1** Start. Turn on RetroArch's Game Focus (Scroll Lock by default) so that these keys don't trigger its hotkeys.
 
 ---

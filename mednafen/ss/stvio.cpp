@@ -474,6 +474,8 @@ static void InitEEPROM(const STVGameInfo* sgi)
 
  memcpy(tmp + 0x1C, rom_data.get() + 0xF40, 0x2);
  memcpy(tmp + 0x1E, rom_data.get() + 0xF48, 0x8);
+ for(unsigned i = 0; i < 8; i++)
+  tmp[0x1E + i] |= sgi->eeprom_settings[i];
 
  crc16 = crc16_ccitt(0x5A81, tmp + 0x0C, 0x38 - 0x02);
  crc16 ^= MDFN_de16msb(tmp + 0x42);
