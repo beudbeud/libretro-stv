@@ -96,12 +96,17 @@ bool AK93C45::UpdateBus(int32 timestamp, bool cs, bool sk, bool di)
  //
  if(!cs)
  {
-  if(phase == PHASE_WRITE_PENDING)
+  if(phase == PHASE_WRITE_PENDING && !write_enable)	// Locked: no programming cycle.
+   phase = PHASE_IDLE;
+  else if(phase == PHASE_WRITE_PENDING)
   {
    //printf("Write: %04x %04x\n", addr, data_buffer);
 
-   if(addr == 0xFFFF)
-    memset(mem, data_buffer, sizeof(mem));
+   if(addr == 0xFFFF)	// ERAL, WRAL
+   {
+    for(unsigned i = 0; i < 0x40; i++)
+     mem[i] = data_buffer;
+   }
    else
     mem[addr & 0x3F] = data_buffer;
 
@@ -173,6 +178,11 @@ bool AK93C45::UpdateBus(int32 timestamp, bool cs, bool sk, bool di)
 	  phase++;
 	  counter = 16;
 	 }
+	 else if(opcode == 0x3)	// Erase
+	 {
+	  data_buffer = 0xFFFF;
+	  phase = PHASE_WRITE_PENDING;
+	 }
 	 else if(opcode == 0x0)
 	 {
 	  switch(addr & 0x30)
@@ -187,7 +197,13 @@ bool AK93C45::UpdateBus(int32 timestamp, bool cs, bool sk, bool di)
 		phase = PHASE_IDLE;
 		break;
 
-	   case 0x10:
+	   case 0x20:	// Erase all
+		addr = 0xFFFF;
+		data_buffer = 0xFFFF;
+		phase = PHASE_WRITE_PENDING;
+		break;
+
+	   case 0x10:	// Write all
 		addr = 0xFFFF;
 		data_buffer = 0x0000;
 		phase++;
