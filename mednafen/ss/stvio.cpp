@@ -116,6 +116,12 @@ void STVIO_SetCrosshairsColor(unsigned port, uint32 color)
   gun.SetCrosshairsColor(color);
 }
 
+/* Medal cabinets: hopper, door and medal sensors, with or without a trackball. */
+bool STVIO_IsMedalCabinet(void)
+{
+ return ControlScheme == STV_CONTROL_TRACKBALL || ControlScheme == STV_CONTROL_MEDAL;
+}
+
 bool STVIO_IsTrackball(void)
 {
  return ControlScheme == STV_CONTROL_TRACKBALL;
@@ -219,7 +225,7 @@ void STVIO_UpdateInput(int32 elapsed_time)
   //
   gun.UpdateInput(tmp_data, elapsed_time);
  }
- else if(ControlScheme == STV_CONTROL_TRACKBALL)
+ else if(STVIO_IsMedalCabinet())
  {
   /* Medal/hopper cabinet (Hashire Patrol Car family). PORTA/PORTB carry
    * active-high hardware sensors that must read 0 when idle, unlike the
@@ -257,7 +263,12 @@ void STVIO_UpdateInput(int32 elapsed_time)
 
   // PORTC buttons (active low): Select (bit4 START1) ← Start, Power (bit5 BUTTON1) ← RETRO A.
   if(tmp & 0x0800) DataIn[0x2] &= ~0x10;  // Start  → Select Button
-  if(tmp & 0x0100) DataIn[0x2] &= ~0x20;  // RETRO A → Power Button
+  // Microman Battle Charge has its Power button on PORTA bit5 instead.
+  if(tmp & 0x0100) DataIn[(ControlScheme == STV_CONTROL_MEDAL) ? 0x0 : 0x2] &= ~0x20;  // RETRO A → Power Button
+
+  // PORTB (active low): medal slot (bit5), "Button 5" / magnet sensor (bits 2-3).
+  if(tmp & 0x0004) DataIn[0x1] &= ~0x20;  // RETRO Y → Insert medal
+  if(tmp & 0x0002) DataIn[0x1] &= ~0x0C;  // RETRO X → Button 5 / Magnet Sensor
  }
  else
  {
@@ -529,7 +540,7 @@ void STVIO_WriteIOGA(const sscpu_timestamp_t timestamp, uint8 A, uint8 V)
 {
  //printf("[IOGA] Write: %02x %02x\n", A, V);
 
- if(ControlScheme == STV_CONTROL_TRACKBALL)
+ if(STVIO_IsMedalCabinet())
  {
   if(A == 0x03)        // PORT-D bit7 → hopper motor (MAME hop_ioga_w); also falls through to DataOut
   {
@@ -577,7 +588,7 @@ uint8 STVIO_ReadIOGA(const sscpu_timestamp_t timestamp, uint8 A)
  //printf("[IOGA] Read: %02x\n", A);
  //assert(A <= 0x8);
 
- if(ControlScheme == STV_CONTROL_TRACKBALL)
+ if(STVIO_IsMedalCabinet())
  {
   if(A == 0x0E)        // MODE register
    return IogaMode;

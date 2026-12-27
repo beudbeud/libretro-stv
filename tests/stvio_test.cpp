@@ -1,4 +1,5 @@
-/* stvio_test: ST-V EEPROM commands, mahjong panel matrix and printer status.
+/* stvio_test: ST-V EEPROM commands, mahjong panel matrix, medal cabinet sensors
+** and printer status.
 ** Needs no ROM. Exit status 0 when everything matches.
 **
 ** Includes stvio.cpp so that the cartridge read of STVIO_Init() can be stubbed.
@@ -140,10 +141,37 @@ static void test_printer(void)
  }
 }
 
+static void test_medal(void)
+{
+ STVGameInfo gi = STVGameInfo();
+ static uint8 builtin, pad[2];
+ for(unsigned control : { STV_CONTROL_TRACKBALL, STV_CONTROL_MEDAL })
+ {
+  gi.control = control;
+  STVIO_Init(&gi);
+  STVIO_Reset(true);
+  STVIO_SetInput(0, "gamepad", pad);
+  STVIO_SetInput(12, "builtin", &builtin);
+  pad[0] = pad[1] = 0;
+  STVIO_UpdateInput(0);
+  check("medal PORT-A idle", STVIO_ReadIOGA(0, 0), 0xFC);
+  check("medal PORT-B idle", STVIO_ReadIOGA(0, 1), 0xFD);
+  pad[0] = 0x06; pad[1] = 0x01;	/* X, Y, A */
+  STVIO_UpdateInput(0);
+  check("Power on PORT-A", STVIO_ReadIOGA(0, 0), control == STV_CONTROL_MEDAL ? 0xDC : 0xFC);
+  check("medal slot and sensor", STVIO_ReadIOGA(0, 1), 0xD1);
+  check("Power on PORT-C", STVIO_ReadIOGA(0, 2), control == STV_CONTROL_MEDAL ? 0xFF : 0xDF);
+  STVIO_WriteIOGA(0, 0x3, 0x80);	/* hopper motor */
+  STVIO_UpdateInput(STV_HOPPER_PERIOD_US);
+  check("hopper pulse", STVIO_ReadIOGA(0, 0) & 0x02, 0x02);
+ }
+}
+
 int main(void)
 {
  test_eeprom();
  test_panel();
+ test_medal();
  test_printer();
  printf("%s\n", failures ? "stvio_test FAILED" : "stvio_test OK");
  return failures != 0;

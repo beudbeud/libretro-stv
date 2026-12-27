@@ -523,6 +523,18 @@ static void send_input_descriptors()
         {0,RETRO_DEVICE_JOYPAD, 0,RETRO_DEVICE_ID_JOYPAD_R3,      "Service Button"},
         {0,0,0,0,nullptr},
     };
+#define MEDAL_DESC \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_A,     "Power Button"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_X,     "Button 5 / Magnet Sensor"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_START, "Select Button"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_Y,     "Insert Medal"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_SELECT,"Insert Coin"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_L3,    "Test Button"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R3,    "Service Button"}
+    static const struct retro_input_descriptor desc_medal[] = {
+        MEDAL_DESC,
+        {0,0,0,0,nullptr},
+    };
     static const struct retro_input_descriptor desc_trackball[] = {
         {0,RETRO_DEVICE_ANALOG,RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X,"Trackball X"},
         {0,RETRO_DEVICE_ANALOG,RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y,"Trackball Y"},
@@ -532,15 +544,10 @@ static void send_input_descriptors()
         {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_RIGHT,"Trackball Right"},
         {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_UP,   "Trackball Up"},
         {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_DOWN, "Trackball Down"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_B,     "A"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_A,     "B"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R,     "C"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_START, "Start"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_SELECT,"Insert Coin"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_L3,    "Test Button"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R3,    "Service Button"},
+        MEDAL_DESC,
         {0,0,0,0,nullptr},
     };
+#undef MEDAL_DESC
 #define MAHJONG_DESC(p) \
         {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_LEFT,  "Tile A / R1: I / L1: Chi"}, \
         {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_DOWN,  "Tile B / R1: J / L1: Pon"}, \
@@ -601,7 +608,8 @@ static void send_input_descriptors()
     };
     const struct retro_input_descriptor *src =
         g_is_hammer ? desc_hammer : g_is_trackball ? desc_trackball
-        : g_is_mahjong ? desc_mahjong : desc;
+        : g_is_mahjong ? desc_mahjong
+        : MDFN_IEN_SS::STVIO_IsMedalCabinet() ? desc_medal : desc;
     static struct retro_input_descriptor out[sizeof(desc) / sizeof(desc[0])];
     unsigned n = 0;
     for(; src->description; src++) {

@@ -47,6 +47,7 @@ void STVIO_SetCrosshairsColor(unsigned port, uint32 color) MDFN_COLD;
 /* Trackball (IOGA PORT-G counter mode). Accumulate per-frame relative motion
  * into the free-running 16-bit X/Y counters read by trackball games. */
 bool STVIO_IsTrackball(void);
+bool STVIO_IsMedalCabinet(void);	/* with or without a trackball */
 void STVIO_SetTrackball(int dx, int dy);
 
 /* Mahjong/hanafuda panel. keys is a bitmask of (1 << STV_MJ_*), 1 = pressed. */

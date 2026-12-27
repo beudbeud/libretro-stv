@@ -6,7 +6,7 @@ A libretro core for **Sega ST-V (Sega Titan Video)** arcade hardware, wrapping [
 
 ## Supported games
 
-The core supports all **70 ST-V titles** in the database (64 from Mednafen 1.32.1 + 6 additions), including games that require the optional protection/encryption chips. See **[COMPATIBILITY.md](COMPATIBILITY.md)** for the per-title status and special-hardware details (315-5881/5838, RAX audio, touchscreen, trackball/medal).
+The core supports all **71 ST-V titles** in the database (64 from Mednafen 1.32.1 + 7 additions), including games that require the optional protection/encryption chips. See **[COMPATIBILITY.md](COMPATIBILITY.md)** for the per-title status and special-hardware details (315-5881/5838, RAX audio, touchscreen, trackball/medal).
 
 ---
 
@@ -73,18 +73,22 @@ Works with mouse (desktop), touchscreen (Android / mobile), or any pointer devic
 
 ### Trackball
 
-Trackball games (Hashire Patrol Car, Sky Challenger, Nerae! Super Goal, Technical Bowling) accept three input methods at once — use whichever your controller exposes:
+Trackball games (Challenge Golf, Hashire Patrol Car, Sky Challenger, Nerae! Super Goal, Technical Bowling) accept three input methods at once — use whichever your controller exposes:
 
 | Input | Action |
 |-------|--------|
 | Mouse / real trackball | Roll trackball (1:1, unaffected by sensitivity) |
 | **Left or right analog stick** | Roll trackball (speed set by sensitivity option) |
 | **D-pad** | Roll trackball (fallback, speed set by sensitivity option) |
-| B / A / R1 | SW1 (A) / SW2 (B) / SW3 (C) |
-| Start | Start |
+| A | Power button |
+| Start | Select button |
+| Y | Insert medal |
+| X | "Button 5" sensor |
 | **Select** | **Insert Coin** |
 | **L3** | **Test Button** |
 | **R3** | **Service Button** |
+
+Microman Battle Charge uses the same buttons without the trackball (X is its magnet sensor).
 
 Both analog stick indices are read, so the stick works regardless of which index your frontend maps the physical stick to. Roll speed for the analog/D-pad methods is set by `mednafen_stv_trackball_sensitivity` (see [Input options](#input)); mouse/real-trackball input is always 1:1.
 

@@ -54,6 +54,7 @@ enum
  STV_CONTROL_RSG,
  //
  STV_CONTROL_TRACKBALL, /* IOGA PORT-G counter mode (Hashire Patrol Car family) */
+ STV_CONTROL_MEDAL,     /* Same medal/hopper cabinet without the trackball (Microman Battle Charge) */
  STV_CONTROL_MAHJONG    /* Mahjong/hanafuda panel: key matrix scanned through PORT-E */
 };
 

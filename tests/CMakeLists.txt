@@ -2,7 +2,7 @@
 #
 #   dspjit_fuzz_test  SCSP DSP JIT vs interpreter on random programs (links the
 #                     core library; skips itself on platforms without the JIT)
-#   stvio_test        EEPROM commands, mahjong panel, printer status (no ROM needed)
+#   stvio_test        EEPROM commands, mahjong panel, medal sensors, printer status (no ROM needed)
 #   stv_headless      runs the libretro core with no frontend: hashes of the
 #                     video/audio output plus ms/frame (see the file header)
 #   run_idle_skip.sh  same state, video and audio with and without ss.sh2.idle_skip
