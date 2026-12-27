@@ -80,6 +80,12 @@ static int32  HopperCounter;
 #define STV_HOPPER_PERIOD_US 100000  /* 100 ms half-period */
 #define STV_HOPPER_HOLD_US    50000  /* keep motor energized 50 ms past each strobe */
 
+/* Mahjong/hanafuda panel: 5 rows of active-low keys per player, on PORT-A (1P)
+ * and PORT-B (2P). The game selects rows with 0 bits on PORT-E while that port
+ * is an output; with PORT-E as an input the ports read the joystick instead.
+ * Same matrix as MAME's stvmp inputs. */
+static uint8 MahjongRows[2][5];
+
 static uint8 prev_sctrl;
 static uint8 prev_ectrl;
 static AK93C45 eep;
@@ -134,6 +140,29 @@ void STVIO_SetTrackball(int dx, int dy)
   else if(delta < -127) delta = -127;
   TrackCounter[i] = (uint16)(TrackBaseline[i] + delta);
  }
+}
+
+bool STVIO_IsMahjong(void)
+{
+ return ControlScheme == STV_CONTROL_MAHJONG;
+}
+
+void STVIO_SetMahjong(unsigned player, uint32 keys)
+{
+ static const struct { uint8 row, bit; } matrix[STV_MJ__COUNT] =
+ {
+  /* A..G */ { 0, 5 }, { 1, 5 }, { 2, 5 }, { 3, 5 }, { 0, 4 }, { 1, 4 }, { 2, 4 },
+  /* H..N */ { 3, 4 }, { 0, 7 }, { 1, 7 }, { 2, 7 }, { 3, 7 }, { 0, 6 }, { 1, 6 },
+  /* Kan, Pon, Chi, Reach, Ron */ { 0, 0 }, { 3, 6 }, { 2, 6 }, { 1, 0 }, { 2, 0 },
+  /* Bet, Flip-flop, Start     */ { 1, 1 }, { 4, 6 }, { 0, 1 },
+ };
+
+ assert(player < 2);
+
+ memset(MahjongRows[player], 0xFF, sizeof(MahjongRows[player]));
+ for(unsigned i = 0; i < STV_MJ__COUNT; i++)
+  if((keys >> i) & 1)
+   MahjongRows[player][matrix[i].row] &= ~(1U << matrix[i].bit);
 }
 
 void STVIO_TransformInput(void)
@@ -461,6 +490,7 @@ void STVIO_Init(const STVGameInfo* sgi)
  ControlScheme = sgi->control;
  HasRax        = sgi->has_rax;
  HasPrinter    = sgi->has_printer;
+ memset(MahjongRows, 0xFF, sizeof(MahjongRows));
 
  eep.Init();
 
@@ -557,6 +587,14 @@ uint8 STVIO_ReadIOGA(const sscpu_timestamp_t timestamp, uint8 A)
    IogaPortG = (IogaPortG & 0xF8) | ((IogaPortG + 1) & 0x07); // selector auto-increments per read
    return ret;
   }
+ }
+
+ if(ControlScheme == STV_CONTROL_MAHJONG && A < 0x2 && !(DataDir & 0x10))
+ {
+  for(unsigned row = 0; row < 5; row++)
+   if(!(DataOut[0x4] & (1U << row)))
+    ret &= MahjongRows[A][row];
+  return ret;
  }
 
  /* Stress Busters reads its printer's status on PORT-G: bit1 busy, bit2 paper

@@ -375,7 +375,7 @@ static const STVGameInfo STVGI[] =
  {
   "Danchi de Hanafuda",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,
@@ -874,7 +874,7 @@ static const STVGameInfo STVGI[] =
  {
   "Pro Mahjong Kiwame S",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,
@@ -1443,11 +1443,10 @@ static const STVGameInfo STVGI[] =
   }
  },
 
- // Broken(needs special controller)
  {
   "Virtual Mahjong",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,
@@ -1464,11 +1463,10 @@ static const STVGameInfo STVGI[] =
   }
  },
 
- // Broken(needs special controller)
  {
   "Virtual Mahjong 2: My Fair Lady",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,

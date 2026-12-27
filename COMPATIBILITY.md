@@ -41,7 +41,7 @@ Last verified: 2026-10-21.
 | Columns '97 | JP |  | ▫️ Untested |  |
 | Cotton 2 | JP |  | ▫️ Untested |  |
 | Cotton Boomerang | JP |  | ▫️ Untested |  |
-| Danchi de Hanafuda | JP |  | ▫️ Untested |  |
+| Danchi de Hanafuda | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
 | Danchi de Quiz | JP |  | ▫️ Untested |  |
 | Dancing Fever Gold | JP |  | ▫️ Untested |  |
 | Die Hard Arcade | NA |  | ▫️ Untested |  |
@@ -59,7 +59,7 @@ Last verified: 2026-10-21.
 | Mausuke no Ojama the World | JP |  | ▫️ Untested |  |
 | Microman Battle Charge | JP |  | ▫️ Untested |  |
 | Othello Shiyouyo | JP |  | ▫️ Untested |  |
-| Pro Mahjong Kiwame S | JP |  | ▫️ Untested |  |
+| Pro Mahjong Kiwame S | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
 | Purikura Daisakusen | JP |  | ✅ Verified | Princess Clara Daisakusen — attract/gameplay running correctly |
 | Puzzle & Action: BoMulEul Chajara | JP |  | ▫️ Untested |  |
 | Puzzle & Action: Sando-R | JP |  | ▫️ Untested |  |
@@ -76,8 +76,8 @@ Last verified: 2026-10-21.
 | Taisen Tanto-R Sashissu!! | JP |  | ▫️ Untested |  |
 | Virtua Fighter Kids | JP |  | ▫️ Untested |  |
 | Virtua Fighter Remix | JP |  | ▫️ Untested |  |
-| Virtual Mahjong | JP |  | ▫️ Untested |  |
-| Virtual Mahjong 2: My Fair Lady | JP |  | ▫️ Untested |  |
+| Virtual Mahjong | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
+| Virtual Mahjong 2: My Fair Lady | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
 | Wanpaku Safari | JP |  | ▫️ Untested |  |
 | Yatterman Plus | JP |  | ▫️ Untested |  |
 | Zen Nippon Pro-Wrestling Featuring Virtua | JP |  | ▫️ Untested |  |
@@ -91,7 +91,7 @@ Last verified: 2026-10-21.
 
 Special-hardware tags: `315-5881` / `315-5838` (protection/encryption chips),
 `RAX` (Acclaim RAX audio board), `RSG` (Radiant Silvergun), `HAMMER` (touchscreen),
-`TRACKBALL` (trackball/medal).
+`TRACKBALL` (trackball/medal), `MAHJONG` (mahjong/hanafuda key panel).
 
 ---
 
