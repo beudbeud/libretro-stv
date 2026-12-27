@@ -70,7 +70,7 @@ Last verified: 2026-10-21.
 | Soreyuke Anpanman Crayon Kids | JP |  | ▫️ Untested |  |
 | Soukyu Gurentai | JP |  | ▫️ Untested |  |
 | Sport Fishing 2 | NA |  | ❌ Non-functional | CD-based; needs a custom BIOS + CD-ROM the cart-only core can't load |
-| Stress Busters | JP |  | ▫️ Untested |  |
+| Stress Busters | JP | printer | ▫️ Untested | printer reported ready to avoid ERROR CODE 2, not checked in game; nothing is printed |
 | Suiko Enbu | JP |  | ▫️ Untested |  |
 | Suiko Enbu / Outlaws of the Lost Dynasty | JP |  | ▫️ Untested |  |
 | Taisen Tanto-R Sashissu!! | JP |  | ▫️ Untested |  |

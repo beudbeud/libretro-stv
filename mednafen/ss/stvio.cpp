@@ -39,6 +39,7 @@ namespace MDFN_IEN_SS
 
 static unsigned ControlScheme;
 static bool     HasRax = false;
+static bool     HasPrinter = false;
 
 static uint8* DPtr[13];
 
@@ -459,6 +460,7 @@ void STVIO_Init(const STVGameInfo* sgi)
 {
  ControlScheme = sgi->control;
  HasRax        = sgi->has_rax;
+ HasPrinter    = sgi->has_printer;
 
  eep.Init();
 
@@ -556,6 +558,12 @@ uint8 STVIO_ReadIOGA(const sscpu_timestamp_t timestamp, uint8 A)
    return ret;
   }
  }
+
+ /* Stress Busters reads its printer's status on PORT-G: bit1 busy, bit2 paper
+  * out, bit3 no fault, bit4 selected. All ones means no printer and stops the
+  * game on ERROR CODE 2, so report one that is idle and ready. */
+ if(HasPrinter && A == 0x6)
+  return 0xF9;
 
  if(A == 0x8)
   ret = DataDir;

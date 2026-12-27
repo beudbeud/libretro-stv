@@ -1213,7 +1213,9 @@ static const STVGameInfo STVGI[] =
    { 0x2000000, 0x0400000, STV_MAP_16LE, "mpr-21297.ic9" },
    { 0x2400000, 0x0400000, STV_MAP_16LE, "mpr-21298.ic10" },
    { 0x2800000, 0x0400000, STV_MAP_16LE, "mpr-21299.ic11" },
-  }
+  },
+  false, /* has_rax */
+  true,  /* has_printer */
  },
 
  {

@@ -100,6 +100,7 @@ struct STVGameInfo
  bool rotate;
  STVROMLayout rom_layout[16];
  bool has_rax;        /* Acclaim RAX sound board (Batman Forever) */
+ bool has_printer;    /* Parallel printer on the IOGA (Stress Busters) */
 };
 
 const STVGameInfo* DB_LookupSTV(const std::string& fname, Stream* s,
