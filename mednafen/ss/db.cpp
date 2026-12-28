@@ -237,6 +237,23 @@ static const STVGameInfo STVGI[] =
 
  // Broken
  {
+  "Challenge Golf",
+  SMPC_AREA_JP,
+  STV_CONTROL_TRACKBALL,
+  STV_EC_CHIP_NONE,
+   0x00000000,
+  STV_ROMTWIDDLE_NONE,
+  false,
+  {
+   { 0x0200000, 0x0200000, STV_MAP_16LE, "ic22.bin", 0xDFA9C515 },
+   { 0x0400000, 0x0200000, STV_MAP_16LE, "ic24.bin" },
+   { 0x0600000, 0x0200000, STV_MAP_16LE, "ic26.bin" },
+   { 0x0800000, 0x0200000, STV_MAP_16LE, "ic28.bin" },
+   { 0x0A00000, 0x0200000, STV_MAP_16LE, "ic30.bin" },
+  }
+ },
+
+ {
   "Choro Q Hyper Racing 5",
   SMPC_AREA_JP,
   STV_CONTROL_3B,
@@ -375,7 +392,7 @@ static const STVGameInfo STVGI[] =
  {
   "Danchi de Hanafuda",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,
@@ -799,7 +816,7 @@ static const STVGameInfo STVGI[] =
  {
   "Microman Battle Charge",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MEDAL,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,
@@ -870,11 +887,10 @@ static const STVGameInfo STVGI[] =
   }
  },
 
- // Broken
  {
   "Pro Mahjong Kiwame S",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,
@@ -886,7 +902,11 @@ static const STVGameInfo STVGI[] =
    { 0x0400000, 0x0400000, STV_MAP_16LE, "mpr18738.2" },
    { 0x0800000, 0x0400000, STV_MAP_16LE, "mpr18739.3" },
    { 0x0C00000, 0x0200000, STV_MAP_16LE, "mpr18740.4" },
-  }
+  },
+  false, /* has_rax */
+  false, /* has_printer */
+  /* From MAME's kiwames.nv. Without them: "panel type not set, run the test mode". */
+  { 0x4A, 0x10, 0x80, 0x00, 0x00, 0x12, 0x96, 0x82 },
  },
 
  {
@@ -1213,7 +1233,9 @@ static const STVGameInfo STVGI[] =
    { 0x2000000, 0x0400000, STV_MAP_16LE, "mpr-21297.ic9" },
    { 0x2400000, 0x0400000, STV_MAP_16LE, "mpr-21298.ic10" },
    { 0x2800000, 0x0400000, STV_MAP_16LE, "mpr-21299.ic11" },
-  }
+  },
+  false, /* has_rax */
+  true,  /* has_printer */
  },
 
  {
@@ -1441,11 +1463,10 @@ static const STVGameInfo STVGI[] =
   }
  },
 
- // Broken(needs special controller)
  {
   "Virtual Mahjong",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,
@@ -1462,11 +1483,10 @@ static const STVGameInfo STVGI[] =
   }
  },
 
- // Broken(needs special controller)
  {
   "Virtual Mahjong 2: My Fair Lady",
   SMPC_AREA_JP,
-  STV_CONTROL_3B,
+  STV_CONTROL_MAHJONG,
   STV_EC_CHIP_NONE,
    0x00000000,
   STV_ROMTWIDDLE_NONE,

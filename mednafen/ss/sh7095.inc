@@ -3364,7 +3364,7 @@ static const uint8 InstrDecodeTab[65536] =
 {					\
  if(cond)				\
  {					\
-  const uint32 btarget = PC + (disp);	\
+  CONST_VAR(uint32, btarget) = PC + (disp);	\
   Branch(DebugMode, btarget);		\
   IdleLoopCheck(btarget, disp);		\
  }					\
@@ -3374,7 +3374,7 @@ static const uint8 InstrDecodeTab[65536] =
 {					\
  if(cond)				\
  {					\
-  const uint32 btarget = PC + (disp);	\
+  CONST_VAR(uint32, btarget) = PC + (disp);	\
   DelayBranch(btarget);			\
   IdleLoopCheck(btarget, disp);		\
  }					\

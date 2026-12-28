@@ -39,6 +39,7 @@ namespace MDFN_IEN_SS
 
 static unsigned ControlScheme;
 static bool     HasRax = false;
+static bool     HasPrinter = false;
 
 static uint8* DPtr[13];
 
@@ -79,6 +80,12 @@ static int32  HopperCounter;
 #define STV_HOPPER_PERIOD_US 100000  /* 100 ms half-period */
 #define STV_HOPPER_HOLD_US    50000  /* keep motor energized 50 ms past each strobe */
 
+/* Mahjong/hanafuda panel: 5 rows of active-low keys per player, on PORT-A (1P)
+ * and PORT-B (2P). The game selects rows with 0 bits on PORT-E while that port
+ * is an output; with PORT-E as an input the ports read the joystick instead.
+ * Same matrix as MAME's stvmp inputs. */
+static uint8 MahjongRows[2][5];
+
 static uint8 prev_sctrl;
 static uint8 prev_ectrl;
 static AK93C45 eep;
@@ -109,6 +116,12 @@ void STVIO_SetCrosshairsColor(unsigned port, uint32 color)
   gun.SetCrosshairsColor(color);
 }
 
+/* Medal cabinets: hopper, door and medal sensors, with or without a trackball. */
+bool STVIO_IsMedalCabinet(void)
+{
+ return ControlScheme == STV_CONTROL_TRACKBALL || ControlScheme == STV_CONTROL_MEDAL;
+}
+
 bool STVIO_IsTrackball(void)
 {
  return ControlScheme == STV_CONTROL_TRACKBALL;
@@ -133,6 +146,29 @@ void STVIO_SetTrackball(int dx, int dy)
   else if(delta < -127) delta = -127;
   TrackCounter[i] = (uint16)(TrackBaseline[i] + delta);
  }
+}
+
+bool STVIO_IsMahjong(void)
+{
+ return ControlScheme == STV_CONTROL_MAHJONG;
+}
+
+void STVIO_SetMahjong(unsigned player, uint32 keys)
+{
+ static const struct { uint8 row, bit; } matrix[STV_MJ__COUNT] =
+ {
+  /* A..G */ { 0, 5 }, { 1, 5 }, { 2, 5 }, { 3, 5 }, { 0, 4 }, { 1, 4 }, { 2, 4 },
+  /* H..N */ { 3, 4 }, { 0, 7 }, { 1, 7 }, { 2, 7 }, { 3, 7 }, { 0, 6 }, { 1, 6 },
+  /* Kan, Pon, Chi, Reach, Ron */ { 0, 0 }, { 3, 6 }, { 2, 6 }, { 1, 0 }, { 2, 0 },
+  /* Bet, Flip-flop, Start     */ { 1, 1 }, { 4, 6 }, { 0, 1 },
+ };
+
+ assert(player < 2);
+
+ memset(MahjongRows[player], 0xFF, sizeof(MahjongRows[player]));
+ for(unsigned i = 0; i < STV_MJ__COUNT; i++)
+  if((keys >> i) & 1)
+   MahjongRows[player][matrix[i].row] &= ~(1U << matrix[i].bit);
 }
 
 void STVIO_TransformInput(void)
@@ -189,7 +225,7 @@ void STVIO_UpdateInput(int32 elapsed_time)
   //
   gun.UpdateInput(tmp_data, elapsed_time);
  }
- else if(ControlScheme == STV_CONTROL_TRACKBALL)
+ else if(STVIO_IsMedalCabinet())
  {
   /* Medal/hopper cabinet (Hashire Patrol Car family). PORTA/PORTB carry
    * active-high hardware sensors that must read 0 when idle, unlike the
@@ -227,7 +263,12 @@ void STVIO_UpdateInput(int32 elapsed_time)
 
   // PORTC buttons (active low): Select (bit4 START1) ← Start, Power (bit5 BUTTON1) ← RETRO A.
   if(tmp & 0x0800) DataIn[0x2] &= ~0x10;  // Start  → Select Button
-  if(tmp & 0x0100) DataIn[0x2] &= ~0x20;  // RETRO A → Power Button
+  // Microman Battle Charge has its Power button on PORTA bit5 instead.
+  if(tmp & 0x0100) DataIn[(ControlScheme == STV_CONTROL_MEDAL) ? 0x0 : 0x2] &= ~0x20;  // RETRO A → Power Button
+
+  // PORTB (active low): medal slot (bit5), "Button 5" / magnet sensor (bits 2-3).
+  if(tmp & 0x0004) DataIn[0x1] &= ~0x20;  // RETRO Y → Insert medal
+  if(tmp & 0x0002) DataIn[0x1] &= ~0x0C;  // RETRO X → Button 5 / Magnet Sensor
  }
  else
  {
@@ -444,6 +485,8 @@ static void InitEEPROM(const STVGameInfo* sgi)
 
  memcpy(tmp + 0x1C, rom_data.get() + 0xF40, 0x2);
  memcpy(tmp + 0x1E, rom_data.get() + 0xF48, 0x8);
+ for(unsigned i = 0; i < 8; i++)
+  tmp[0x1E + i] |= sgi->eeprom_settings[i];
 
  crc16 = crc16_ccitt(0x5A81, tmp + 0x0C, 0x38 - 0x02);
  crc16 ^= MDFN_de16msb(tmp + 0x42);
@@ -459,6 +502,8 @@ void STVIO_Init(const STVGameInfo* sgi)
 {
  ControlScheme = sgi->control;
  HasRax        = sgi->has_rax;
+ HasPrinter    = sgi->has_printer;
+ memset(MahjongRows, 0xFF, sizeof(MahjongRows));
 
  eep.Init();
 
@@ -495,7 +540,7 @@ void STVIO_WriteIOGA(const sscpu_timestamp_t timestamp, uint8 A, uint8 V)
 {
  //printf("[IOGA] Write: %02x %02x\n", A, V);
 
- if(ControlScheme == STV_CONTROL_TRACKBALL)
+ if(STVIO_IsMedalCabinet())
  {
   if(A == 0x03)        // PORT-D bit7 → hopper motor (MAME hop_ioga_w); also falls through to DataOut
   {
@@ -543,7 +588,7 @@ uint8 STVIO_ReadIOGA(const sscpu_timestamp_t timestamp, uint8 A)
  //printf("[IOGA] Read: %02x\n", A);
  //assert(A <= 0x8);
 
- if(ControlScheme == STV_CONTROL_TRACKBALL)
+ if(STVIO_IsMedalCabinet())
  {
   if(A == 0x0E)        // MODE register
    return IogaMode;
@@ -556,6 +601,20 @@ uint8 STVIO_ReadIOGA(const sscpu_timestamp_t timestamp, uint8 A)
    return ret;
   }
  }
+
+ if(ControlScheme == STV_CONTROL_MAHJONG && A < 0x2 && !(DataDir & 0x10))
+ {
+  for(unsigned row = 0; row < 5; row++)
+   if(!(DataOut[0x4] & (1U << row)))
+    ret &= MahjongRows[A][row];
+  return ret;
+ }
+
+ /* Stress Busters reads its printer's status on PORT-G: bit1 busy, bit2 paper
+  * out, bit3 no fault, bit4 selected. All ones means no printer and stops the
+  * game on ERROR CODE 2, so report one that is idle and ready. */
+ if(HasPrinter && A == 0x6)
+  return 0xF9;
 
  if(A == 0x8)
   ret = DataDir;

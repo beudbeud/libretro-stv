@@ -53,7 +53,9 @@ enum
  //
  STV_CONTROL_RSG,
  //
- STV_CONTROL_TRACKBALL  /* IOGA PORT-G counter mode (Hashire Patrol Car family) */
+ STV_CONTROL_TRACKBALL, /* IOGA PORT-G counter mode (Hashire Patrol Car family) */
+ STV_CONTROL_MEDAL,     /* Same medal/hopper cabinet without the trackball (Microman Battle Charge) */
+ STV_CONTROL_MAHJONG    /* Mahjong/hanafuda panel: key matrix scanned through PORT-E */
 };
 
 enum
@@ -100,6 +102,8 @@ struct STVGameInfo
  bool rotate;
  STVROMLayout rom_layout[16];
  bool has_rax;        /* Acclaim RAX sound board (Batman Forever) */
+ bool has_printer;    /* Parallel printer on the IOGA (Stress Busters) */
+ uint8 eeprom_settings[8]; /* Game settings of a new EEPROM, when the ones in the ROM header (all 0 here) don't let the game start */
 };
 
 const STVGameInfo* DB_LookupSTV(const std::string& fname, Stream* s,

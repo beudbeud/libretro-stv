@@ -5,15 +5,16 @@ launched and observed booting to title / attract / in-game during testing;
 "Untested" titles are standard 3-button/6-button games with no special hardware
 and are expected to work but have not been individually checked.
 
-**70 titles** — ✅ 25 verified · ⚠️ 1 limited · ❌ 2 non-functional · ▫️ 42 untested *(presumed OK)*
+**71 titles** — ✅ 29 verified · ⚠️ 1 limited · ❌ 2 non-functional · ▫️ 39 untested *(presumed OK)*
 
-Last verified: 2026-10-21.
+Last verified: 2026-12-27.
 
 | Game | Region | Special hardware | Status | Notes |
 |------|--------|------------------|--------|-------|
 | Fantasy Zone (medal game) | JP |  | ❌ Non-functional | ERROR 10 ROM checksum self-test fails |
 | Astra SuperStars | JP | 315-5881 | ✅ Verified | booted to title/attract/in-game this session |
 | Batman Forever | JP | RAX | ✅ Verified | booted to title/attract/in-game this session |
+| Challenge Golf | JP | TRACKBALL | ✅ Verified | headless 2026-12-27: medal, stage select, shots with the D-pad |
 | Critter Crusher | EU_PAL | HAMMER | ✅ Verified | booted to title/attract/in-game this session |
 | DaeJeon! SanJeon SuJeon | JP | 315-5838 | ✅ Verified | booted to title/attract/in-game this session |
 | Decathlete (V1.000) | JP | 315-5838 | ✅ Verified | booted to title/attract/in-game this session |
@@ -41,7 +42,7 @@ Last verified: 2026-10-21.
 | Columns '97 | JP |  | ▫️ Untested |  |
 | Cotton 2 | JP |  | ▫️ Untested |  |
 | Cotton Boomerang | JP |  | ▫️ Untested |  |
-| Danchi de Hanafuda | JP |  | ▫️ Untested |  |
+| Danchi de Hanafuda | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
 | Danchi de Quiz | JP |  | ▫️ Untested |  |
 | Dancing Fever Gold | JP |  | ▫️ Untested |  |
 | Die Hard Arcade | NA |  | ▫️ Untested |  |
@@ -57,9 +58,9 @@ Last verified: 2026-10-21.
 | Magical Zunou Power | JP |  | ▫️ Untested |  |
 | Maru-Chan de Goo! | JP |  | ▫️ Untested |  |
 | Mausuke no Ojama the World | JP |  | ▫️ Untested |  |
-| Microman Battle Charge | JP |  | ▫️ Untested |  |
+| Microman Battle Charge | JP | medal | ✅ Verified | headless 2026-12-27: medal, battle, Power button |
 | Othello Shiyouyo | JP |  | ▫️ Untested |  |
-| Pro Mahjong Kiwame S | JP |  | ▫️ Untested |  |
+| Pro Mahjong Kiwame S | JP | MAHJONG | ✅ Verified | headless 2026-12-27: in game with the joystick panel (default) and the mahjong panel (set in the test menu), every tile key checked |
 | Purikura Daisakusen | JP |  | ✅ Verified | Princess Clara Daisakusen — attract/gameplay running correctly |
 | Puzzle & Action: BoMulEul Chajara | JP |  | ▫️ Untested |  |
 | Puzzle & Action: Sando-R | JP |  | ▫️ Untested |  |
@@ -70,14 +71,14 @@ Last verified: 2026-10-21.
 | Soreyuke Anpanman Crayon Kids | JP |  | ▫️ Untested |  |
 | Soukyu Gurentai | JP |  | ▫️ Untested |  |
 | Sport Fishing 2 | NA |  | ❌ Non-functional | CD-based; needs a custom BIOS + CD-ROM the cart-only core can't load |
-| Stress Busters | JP |  | ▫️ Untested |  |
+| Stress Busters | JP | printer | ▫️ Untested | printer reported ready to avoid ERROR CODE 2, not checked in game; nothing is printed |
 | Suiko Enbu | JP |  | ▫️ Untested |  |
 | Suiko Enbu / Outlaws of the Lost Dynasty | JP |  | ▫️ Untested |  |
 | Taisen Tanto-R Sashissu!! | JP |  | ▫️ Untested |  |
 | Virtua Fighter Kids | JP |  | ▫️ Untested |  |
 | Virtua Fighter Remix | JP |  | ▫️ Untested |  |
-| Virtual Mahjong | JP |  | ▫️ Untested |  |
-| Virtual Mahjong 2: My Fair Lady | JP |  | ▫️ Untested |  |
+| Virtual Mahjong | JP | MAHJONG | ✅ Verified | headless 2026-12-27: in game, every tile key checked |
+| Virtual Mahjong 2: My Fair Lady | JP | MAHJONG | ▫️ Untested | panel emulated, not checked in game |
 | Wanpaku Safari | JP |  | ▫️ Untested |  |
 | Yatterman Plus | JP |  | ▫️ Untested |  |
 | Zen Nippon Pro-Wrestling Featuring Virtua | JP |  | ▫️ Untested |  |
@@ -91,7 +92,7 @@ Last verified: 2026-10-21.
 
 Special-hardware tags: `315-5881` / `315-5838` (protection/encryption chips),
 `RAX` (Acclaim RAX audio board), `RSG` (Radiant Silvergun), `HAMMER` (touchscreen),
-`TRACKBALL` (trackball/medal).
+`TRACKBALL` (trackball/medal), `MAHJONG` (mahjong/hanafuda key panel).
 
 ---
 
@@ -143,7 +144,7 @@ coloured via core options (see the Input options in the [README](README.md#core-
 
 ### Trackball & medal games
 
-Hashire Patrol Car · Sky Challenger · Nerae! Super Goal · Technical Bowling use
+Challenge Golf · Hashire Patrol Car · Sky Challenger · Nerae! Super Goal · Technical Bowling use
 a **trackball** wired to the IOGA I/O gate array (PORT-G); the medal titles also
 drive a **medal hopper** (motor on PORT-D, medal-out sensor on PORT-A). The
 trackball can be rolled with a mouse / real trackball, an analog stick (either
@@ -179,7 +180,6 @@ marked not-working in MAME itself.
 
 | Set | Game | Why unsupported |
 |-----|------|-----------------|
-| `chalgolf` | Challenge Golf (Sega, 1999) | Medal game; `MACHINE_NOT_WORKING` in MAME. Has no DB entry, so it loads onto a wrong entry via the shared `ic22.bin` filename and stops at the medal I/O screen (`ERROR NO 4`). |
 | `wwshin` | Waku Waku Shinkansen (Sega, 1997) | A mechanical **kiddie ride** (coin-op train), not a playable game — `MACHINE_NOT_WORKING`, "needs inputs", no sound. Does not load (`File unrecognized`). |
 | `tsuribor` | Tsuribori Taikai (Sega, 1998) | Fishing game; `MACHINE_NOT_WORKING` in MAME, with undumped cartridge PALs. Does not load (`File unrecognized`). |
 
@@ -191,6 +191,6 @@ print-club booths that require a camera and a thermal printer — peripherals th
 are not emulated (MAME treats them specially too). None are in the database, and
 loading one fails with `File unrecognized`.
 
-> A typical full romset (~109 sets) therefore breaks down as: **70 supported
-> titles** + 1 BIOS (`stvbios`) + ~35 Print Club machines + 3 not-working
+> A typical full romset (~109 sets) therefore breaks down as: **71 supported
+> titles** + 1 BIOS (`stvbios`) + ~35 Print Club machines + 2 not-working
 > standalone titles above.

@@ -6,7 +6,7 @@ A libretro core for **Sega ST-V (Sega Titan Video)** arcade hardware, wrapping [
 
 ## Supported games
 
-The core supports all **70 ST-V titles** in the database (64 from Mednafen 1.32.1 + 6 additions), including games that require the optional protection/encryption chips. See **[COMPATIBILITY.md](COMPATIBILITY.md)** for the per-title status and special-hardware details (315-5881/5838, RAX audio, touchscreen, trackball/medal).
+The core supports all **71 ST-V titles** in the database (64 from Mednafen 1.32.1 + 7 additions), including games that require the optional protection/encryption chips. See **[COMPATIBILITY.md](COMPATIBILITY.md)** for the per-title status and special-hardware details (315-5881/5838, RAX audio, touchscreen, trackball/medal).
 
 ---
 
@@ -73,20 +73,45 @@ Works with mouse (desktop), touchscreen (Android / mobile), or any pointer devic
 
 ### Trackball
 
-Trackball games (Hashire Patrol Car, Sky Challenger, Nerae! Super Goal, Technical Bowling) accept three input methods at once — use whichever your controller exposes:
+Trackball games (Challenge Golf, Hashire Patrol Car, Sky Challenger, Nerae! Super Goal, Technical Bowling) accept three input methods at once — use whichever your controller exposes:
 
 | Input | Action |
 |-------|--------|
 | Mouse / real trackball | Roll trackball (1:1, unaffected by sensitivity) |
 | **Left or right analog stick** | Roll trackball (speed set by sensitivity option) |
 | **D-pad** | Roll trackball (fallback, speed set by sensitivity option) |
-| B / A / R1 | SW1 (A) / SW2 (B) / SW3 (C) |
-| Start | Start |
+| A | Power button |
+| Start | Select button |
+| Y | Insert medal |
+| X | "Button 5" sensor |
 | **Select** | **Insert Coin** |
 | **L3** | **Test Button** |
 | **R3** | **Service Button** |
 
+Microman Battle Charge uses the same buttons without the trackball (X is its magnet sensor).
+
 Both analog stick indices are read, so the stick works regardless of which index your frontend maps the physical stick to. Roll speed for the analog/D-pad methods is set by `mednafen_stv_trackball_sensitivity` (see [Input options](#input)); mouse/real-trackball input is always 1:1.
+
+### Mahjong / hanafuda panel
+
+Pro Mahjong Kiwame S, Virtual Mahjong, Virtual Mahjong 2 and Danchi de Hanafuda use a 22-key panel. On a gamepad, each button has three functions:
+
+| RetroArch button | Alone | R1 held | L1 held |
+|------------------|-------|---------|---------|
+| Left | A | I | Chi |
+| Down | B | J | Pon |
+| Up | C | K | Kan |
+| Right | D | L | Reach |
+| Y | E | M | Flip-Flop |
+| B | F | N | Ron |
+| X | G | — | Bet |
+| A | H | — | — |
+
+Start, Select (coin), L3 (Test) and R3 (Service) are unchanged. Player 2 has the same layout on the second pad.
+
+Pro Mahjong Kiwame S starts with a regular joystick panel instead: Left / Right move the cursor and Y discards. To use the mahjong panel, open the test menu (L3), choose *KIWAME S* (R3 moves, L3 selects), press L3 at the panel question, confirm, then leave with *EXIT*.
+
+A keyboard also works for player 1, with MAME's default keys: **A**–**N** for the tiles, **Left Ctrl** Kan, **Left Alt** Pon, **Space** Chi, **Left Shift** Reach, **Z** Ron, **3** Bet, **Y** Flip-Flop, **1** Start. Turn on RetroArch's Game Focus (Scroll Lock by default) so that these keys don't trigger its hotkeys.
 
 ---
 
@@ -180,6 +205,7 @@ The Makefile build does not use the PGO profile.
 `cmake -B build_lr -DSTV_BUILD_TESTS=ON` also builds the headless tools in `tests/`:
 
 - `stv_headless <core.so> <rom.zip>` runs the core without a frontend and prints hashes of the video/audio output plus ms/frame, so two builds or two option sets can be compared (`-o key=value`, `-l state` to start from a raw savestate, `-p file` sampling profiler, `-r N` savestate round-trip check). See the file header for all options.
+- `stvio_test` checks the EEPROM commands, the mahjong panel matrix and the Stress Busters printer status (no ROM needed).
 - `dspjit_fuzz_test` checks the AArch64 SCSP DSP JIT against the interpreter on random programs.
 
 Set `MDFN_SS_FRAMESTATS=1` to have the core log the real frame rate and time spent in the core every 300 frames, for measuring inside RetroArch on the target device.

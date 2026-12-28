@@ -126,6 +126,9 @@ static bool g_is_hammer = false;
 
 /* ── Trackball input — Hashire Patrol Car family (IOGA PORT-G counter mode) ─── */
 static bool g_is_trackball = false;
+
+/* ── Mahjong / hanafuda panel ──────────────────────────────────────────────── */
+static bool g_is_mahjong = false;
 /* Scales libretro RETRO_DEVICE_MOUSE relative deltas into trackball counter
  * units. Tunable; the games read deltas modulo 16-bit so only the ratio matters. */
 #define STV_TRACKBALL_SCALE 1
@@ -274,6 +277,72 @@ static const struct { unsigned retro; unsigned bit; } s_pad_map[] = {
     { RETRO_DEVICE_ID_JOYPAD_L2,    SAT_BIT_L     },  /* L2  → L  */
 };
 
+/* ── Mahjong / hanafuda panel ──
+ * 21 keys plus Start don't fit on a pad, so its 8 main buttons have three
+ * layers: alone = tiles A-H, with R1 held = tiles I-N, with L1 held = calls. */
+#define MJ_NONE MDFN_IEN_SS::STV_MJ__COUNT
+static const struct { unsigned retro; uint8_t key[3]; } s_mahjong_pad[8] = {
+    /*                                alone                    + R1                     + L1 */
+    { RETRO_DEVICE_ID_JOYPAD_LEFT,  { MDFN_IEN_SS::STV_MJ_A, MDFN_IEN_SS::STV_MJ_I, MDFN_IEN_SS::STV_MJ_CHI      } },
+    { RETRO_DEVICE_ID_JOYPAD_DOWN,  { MDFN_IEN_SS::STV_MJ_B, MDFN_IEN_SS::STV_MJ_J, MDFN_IEN_SS::STV_MJ_PON      } },
+    { RETRO_DEVICE_ID_JOYPAD_UP,    { MDFN_IEN_SS::STV_MJ_C, MDFN_IEN_SS::STV_MJ_K, MDFN_IEN_SS::STV_MJ_KAN      } },
+    { RETRO_DEVICE_ID_JOYPAD_RIGHT, { MDFN_IEN_SS::STV_MJ_D, MDFN_IEN_SS::STV_MJ_L, MDFN_IEN_SS::STV_MJ_REACH    } },
+    { RETRO_DEVICE_ID_JOYPAD_Y,     { MDFN_IEN_SS::STV_MJ_E, MDFN_IEN_SS::STV_MJ_M, MDFN_IEN_SS::STV_MJ_FLIPFLOP } },
+    { RETRO_DEVICE_ID_JOYPAD_B,     { MDFN_IEN_SS::STV_MJ_F, MDFN_IEN_SS::STV_MJ_N, MDFN_IEN_SS::STV_MJ_RON      } },
+    { RETRO_DEVICE_ID_JOYPAD_X,     { MDFN_IEN_SS::STV_MJ_G, MJ_NONE,               MDFN_IEN_SS::STV_MJ_BET      } },
+    { RETRO_DEVICE_ID_JOYPAD_A,     { MDFN_IEN_SS::STV_MJ_H, MJ_NONE,               MJ_NONE                      } },
+};
+/* Keyboard keys besides the letters A-N, same defaults as MAME. */
+static const struct { unsigned retro; uint8_t key; } s_mahjong_kbd[] = {
+    { RETROK_LCTRL,  MDFN_IEN_SS::STV_MJ_KAN      },
+    { RETROK_LALT,   MDFN_IEN_SS::STV_MJ_PON      },
+    { RETROK_SPACE,  MDFN_IEN_SS::STV_MJ_CHI      },
+    { RETROK_LSHIFT, MDFN_IEN_SS::STV_MJ_REACH    },
+    { RETROK_z,      MDFN_IEN_SS::STV_MJ_RON      },
+    { RETROK_3,      MDFN_IEN_SS::STV_MJ_BET      },
+    { RETROK_y,      MDFN_IEN_SS::STV_MJ_FLIPFLOP },
+    { RETROK_1,      MDFN_IEN_SS::STV_MJ_START    },
+};
+/* Key each pad button is holding down, fixed when it is pressed so that letting
+ * go of L1/R1 first can't turn a call into a discard. */
+static uint8_t g_mahjong_held[2][8];
+
+static void update_mahjong_panel()
+{
+    for(int p = 0; p < 2; p++) {
+        uint32_t keys = 0;
+
+        if(p == 0) {
+            for(unsigned i = 0; i < 14; i++)
+                if(input_state_cb(0, RETRO_DEVICE_KEYBOARD, 0, RETROK_a + i))
+                    keys |= 1u << (MDFN_IEN_SS::STV_MJ_A + i);
+            for(auto &k : s_mahjong_kbd)
+                if(input_state_cb(0, RETRO_DEVICE_KEYBOARD, 0, k.retro))
+                    keys |= 1u << k.key;
+        }
+        /* RetroArch also binds some of these keys to the pad (A key = Y button):
+         * the panel key wins. */
+        const bool from_keyboard = keys != 0;
+
+        const bool l1 = input_state_cb(p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_L);
+        const bool r1 = input_state_cb(p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_R);
+        const unsigned layer = l1 ? 2 : r1 ? 1 : 0;
+        for(unsigned i = 0; i < 8; i++) {
+            uint8_t &held = g_mahjong_held[p][i];
+            if(!input_state_cb(p, RETRO_DEVICE_JOYPAD, 0, s_mahjong_pad[i].retro))
+                held = 0;
+            else if(!held)
+                held = 1 + (from_keyboard ? (unsigned)MJ_NONE : s_mahjong_pad[i].key[layer]);
+            if(held && held - 1 < MJ_NONE)
+                keys |= 1u << (held - 1);
+        }
+        if(input_state_cb(p, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START))
+            keys |= 1u << MDFN_IEN_SS::STV_MJ_START;
+
+        MDFN_IEN_SS::STVIO_SetMahjong(p, keys);
+    }
+}
+
 static uint8_t *builtin_ptr = nullptr;
 
 /* Track coin button edge to pulse coin signal */
@@ -386,6 +455,9 @@ static void update_input()
         MDFN_IEN_SS::STVIO_SetTrackball(dx, dy);
     }
 
+    if(g_is_mahjong)
+        update_mahjong_panel();
+
     /* ── ST-V Builtin port 12 (Test / Service / Pause / Coin) ──
      *
      * Mapping:
@@ -451,6 +523,18 @@ static void send_input_descriptors()
         {0,RETRO_DEVICE_JOYPAD, 0,RETRO_DEVICE_ID_JOYPAD_R3,      "Service Button"},
         {0,0,0,0,nullptr},
     };
+#define MEDAL_DESC \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_A,     "Power Button"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_X,     "Button 5 / Magnet Sensor"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_START, "Select Button"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_Y,     "Insert Medal"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_SELECT,"Insert Coin"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_L3,    "Test Button"}, \
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R3,    "Service Button"}
+    static const struct retro_input_descriptor desc_medal[] = {
+        MEDAL_DESC,
+        {0,0,0,0,nullptr},
+    };
     static const struct retro_input_descriptor desc_trackball[] = {
         {0,RETRO_DEVICE_ANALOG,RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X,"Trackball X"},
         {0,RETRO_DEVICE_ANALOG,RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y,"Trackball Y"},
@@ -460,15 +544,32 @@ static void send_input_descriptors()
         {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_RIGHT,"Trackball Right"},
         {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_UP,   "Trackball Up"},
         {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_DOWN, "Trackball Down"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_B,     "A"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_A,     "B"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R,     "C"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_START, "Start"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_SELECT,"Insert Coin"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_L3,    "Test Button"},
-        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R3,    "Service Button"},
+        MEDAL_DESC,
         {0,0,0,0,nullptr},
     };
+#undef MEDAL_DESC
+#define MAHJONG_DESC(p) \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_LEFT,  "Tile A / R1: I / L1: Chi"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_DOWN,  "Tile B / R1: J / L1: Pon"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_UP,    "Tile C / R1: K / L1: Kan"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_RIGHT, "Tile D / R1: L / L1: Reach"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_Y,     "Tile E / R1: M / L1: Flip-Flop"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_B,     "Tile F / R1: N / L1: Ron"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_X,     "Tile G / L1: Bet"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_A,     "Tile H"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R,     "Tiles I-N (hold)"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_L,     "Calls (hold)"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_START, "Start"}, \
+        {p,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_SELECT,"Insert Coin"}
+    static const struct retro_input_descriptor desc_mahjong[] = {
+        MAHJONG_DESC(0),
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_L3,    "Test Button"},
+        {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R3,    "Service Button"},
+        MAHJONG_DESC(1),
+        {1,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_R3,    "Pause Button"},
+        {0,0,0,0,nullptr},
+    };
+#undef MAHJONG_DESC
     static const struct retro_input_descriptor desc[] = {
         /* Player 1 */
         {0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_UP,    "Up"},
@@ -506,7 +607,9 @@ static void send_input_descriptors()
         {0,0,0,0,nullptr},
     };
     const struct retro_input_descriptor *src =
-        g_is_hammer ? desc_hammer : g_is_trackball ? desc_trackball : desc;
+        g_is_hammer ? desc_hammer : g_is_trackball ? desc_trackball
+        : g_is_mahjong ? desc_mahjong
+        : MDFN_IEN_SS::STVIO_IsMedalCabinet() ? desc_medal : desc;
     static struct retro_input_descriptor out[sizeof(desc) / sizeof(desc[0])];
     unsigned n = 0;
     for(; src->description; src++) {
@@ -857,8 +960,10 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
      * for buttons; trackball motion rides a side channel into STVIO. The control
      * scheme isn't visible via DesiredInput, so query STVIO directly. */
     g_is_trackball = MDFN_IEN_SS::STVIO_IsTrackball();
+    g_is_mahjong = MDFN_IEN_SS::STVIO_IsMahjong();
+    memset(g_mahjong_held, 0, sizeof(g_mahjong_held));
     lr_log(RETRO_LOG_INFO, "Input scheme: %s\n",
-           g_is_hammer ? "hammer/touchscreen" : (g_is_trackball ? "gamepad+trackball" : "gamepad"));
+           g_is_hammer ? "hammer/touchscreen" : (g_is_trackball ? "gamepad+trackball" : g_is_mahjong ? "mahjong panel" : "gamepad"));
 
     /* Initialize ALL ports declared by the SS module (0..N-1).
      * ST-V has 13 ports (port12 = "builtin"). Without initializing all
@@ -967,6 +1072,7 @@ RETRO_API void retro_unload_game(void)
     port_ptr[0] = port_ptr[1] = nullptr;
     g_is_hammer = false;
     g_is_trackball = false;
+    g_is_mahjong = false;
     s_serialize_size = 0;
     g_bios_state_saved        = false;
     g_bios_intback_resaved    = false;
