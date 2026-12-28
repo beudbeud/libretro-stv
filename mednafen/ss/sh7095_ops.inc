@@ -1481,8 +1481,8 @@ switch(Pipe_ID >> 24)
  //
  BEGIN_OP_DLYIDIF(BRA)
 	{
-	 const uint32 disp = (uint32)sign_x_to_s32(12, instr) << 1;
-	 const uint32 btarget = PC + disp;
+	 CONST_VAR(uint32, disp) = (uint32)sign_x_to_s32(12, instr) << 1;
+	 CONST_VAR(uint32, btarget) = PC + disp;
 
 	 UCDelayBranch(btarget);
 	 IdleLoopCheck(btarget, disp);
