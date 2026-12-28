@@ -1769,8 +1769,13 @@ INLINE void SS_SCSP::RunSample(T_out* outlr, void (*midi_out)(uint8))
  for(unsigned i = 0; i < 0x10; i++)
   DSP.MIXS[i] = 0;
  //
+ // Silent slots: released, at maximum attenuation and not EG-bypassed. The EG has nothing to do(the release step
+ // clamps back to 0x3FF), and wave access is off. With the zero source and no SBXOR the sample is 0 too, so the level,
+ // the direct mix and the DSP input mix do nothing either. The rest(LFO, LFSR, loop, sound stack, slot monitor, effect
+ // mix) runs as for any slot. Most slots are silent most of the time.
  //
- //
+ uint32 SilentSlots = 0;
+
  for(unsigned slot = 0; slot < 32; slot++)
  {
   auto* s = &Slots[slot];
@@ -1779,6 +1784,14 @@ INLINE void SS_SCSP::RunSample(T_out* outlr, void (*midi_out)(uint8))
   s->WFAllowAccess &= (s->EnvLevel < 0x3C0 || s->EGBypass);
   //
   //
+  if(s->EnvPhase == ENV_PHASE_RELEASE && s->EnvLevel == 0x3FF && !s->EGBypass && !(KeyExecute && s->KeyBit))
+  {
+   if(s->SourceControl != 1 && !s->SBXOR)
+    SilentSlots |= 1U << slot;
+
+   goto LoopHandling;
+  }
+
   if(s->KRS == 0xF)
    key_eg_scale = 0x00;
   else
@@ -1807,6 +1820,7 @@ INLINE void SS_SCSP::RunSample(T_out* outlr, void (*midi_out)(uint8))
   }
   //
   //
+  LoopHandling:;
   if(!s->InLoop)
   {
    if((uint16)(s->CurrentAddr + 1) > s->LoopStart)
@@ -1852,8 +1866,17 @@ INLINE void SS_SCSP::RunSample(T_out* outlr, void (*midi_out)(uint8))
  for(unsigned slot = 0; slot < 32; slot++)
  {
   auto* s = &Slots[slot];
+  const bool silent = (SilentSlots >> slot) & 1;
   uint32 mdata = 0;
   uint16 sample = 0;
+
+  if(silent)
+  {
+   mdata = (ENV_PHASE_RELEASE << 5) | (0x3FF >> 5);
+   RunLFO(s);
+   LFSR = (LFSR >> 1) | (((LFSR >> 5) ^ LFSR) & 1) << 16;
+   goto SampleDone;
+  }
 
   if(s->SourceControl == 1)
    sample = LFSR << 8;
@@ -1959,6 +1982,7 @@ INLINE void SS_SCSP::RunSample(T_out* outlr, void (*midi_out)(uint8))
    }
   }
 
+  SampleDone:;
   {
    uint64 packed;
    memcpy(&packed, SoundStackDelayer, sizeof(SoundStackDelayer));
@@ -1983,12 +2007,15 @@ INLINE void SS_SCSP::RunSample(T_out* outlr, void (*midi_out)(uint8))
    SlotMonitorData = mdata;
   //
   //
-  if(s->ToDSPLevel)
-   DSP.MIXS[s->ToDSPSelect] = (DSP.MIXS[s->ToDSPSelect] + (((uint32)(int16)sample << 4) >> (7 - s->ToDSPLevel))) & 0xFFFFF;
-  //
-  //
-  out_accum[0] += ((int16)sample * s->DirectVolume[0]) >> 14;
-  out_accum[1] += ((int16)sample * s->DirectVolume[1]) >> 14;
+  if(!silent)
+  {
+   if(s->ToDSPLevel)
+    DSP.MIXS[s->ToDSPSelect] = (DSP.MIXS[s->ToDSPSelect] + (((uint32)(int16)sample << 4) >> (7 - s->ToDSPLevel))) & 0xFFFFF;
+   //
+   //
+   out_accum[0] += ((int16)sample * s->DirectVolume[0]) >> 14;
+   out_accum[1] += ((int16)sample * s->DirectVolume[1]) >> 14;
+  }
 
   {
    const uint16 eff_sample = (slot & 0x10) ? ((slot & 0xE) ? 0 : EXTS[slot & 0x1]) : DSP.EFREG[slot];
