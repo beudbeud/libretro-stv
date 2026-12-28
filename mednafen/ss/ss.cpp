@@ -640,6 +640,47 @@ void ForceEventUpdates(const sscpu_timestamp_t timestamp)
  next_event_ts = ((Running > 0) ? events[SS_EVENT__SYNFIRST].next->event_time : 0);
 }
 
+//
+// Idle DMA polls. The DMACs of the two SH-2s and the SCU DMA are updated every 128/128/127 cycles even when they have
+// nothing to do, which is most of the events. An idle update only moves a few timestamps, so it is done here without the
+// handler. The poll goes through the event list exactly as before(events at the same time keep their order), except that
+// the trip through SH7095_mem_timestamp of a late poll is skipped when no other event could run in between.
+//
+static INLINE bool RunIdleDMAPoll(event_list_entry* const e, const sscpu_timestamp_t timestamp)
+{
+ static_assert(SS_EVENT_SH2_S_DMA == SS_EVENT_SH2_M_DMA + 1 && SS_EVENT_SCU_DMA == SS_EVENT_SH2_M_DMA + 2, "DMA events must be adjacent");
+ const size_t which = e - &events[SS_EVENT_SH2_M_DMA];
+ sscpu_timestamp_t et = e->event_time;
+ sscpu_timestamp_t nt;
+
+ if(which > 2)
+  return false;
+
+ if(et < SH7095_mem_timestamp)
+ {
+  if(SH7095_mem_timestamp > timestamp || e->next->event_time <= SH7095_mem_timestamp)
+  {
+   SS_SetEventNT(e, SH7095_mem_timestamp);
+   return true;
+  }
+  et = SH7095_mem_timestamp;
+ }
+
+ if(which == 2)
+ {
+  if(!SCU_IdleUpdateDMA(et, &nt))
+   return false;
+ }
+ else if(MDFN_UNLIKELY(SH7095_BusLock))
+  nt = et + 1;
+ else if(!CPU[which].DMA_IdleUpdate(et, &nt))
+  return false;
+
+ SS_SetEventNT(e, nt);
+
+ return true;
+}
+
 static INLINE bool EventHandler(const sscpu_timestamp_t timestamp)
 {
  event_list_entry *e;
@@ -650,6 +691,9 @@ static INLINE bool EventHandler(const sscpu_timestamp_t timestamp)
   const sscpu_timestamp_t etime = e->event_time;
 #endif
   sscpu_timestamp_t nt;
+
+  if(RunIdleDMAPoll(e, timestamp))
+   continue;
 
   SH7095_WriteEpoch++;
   nt = e->event_handler(e->event_time);

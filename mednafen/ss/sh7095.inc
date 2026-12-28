@@ -760,6 +760,28 @@ sscpu_timestamp_t SH7095::DMA_Update(sscpu_timestamp_t et)
 }
 
 
+// DMA_Update() when no channel can run, which is nearly always. Returns false, having changed nothing, otherwise.
+INLINE bool SH7095::DMA_IdleUpdate(const sscpu_timestamp_t et, sscpu_timestamp_t* nt)
+{
+ if(DMA_RunCond(0) || DMA_RunCond(1))
+  return false;
+
+ if(MDFN_UNLIKELY(et < DMA_Timestamp))
+  *nt = DMA_Timestamp + 32;
+ else if(MDFN_UNLIKELY(ExtHaltDMA))
+ {
+  DMA_Timestamp = et;
+  *nt = et + 128;
+ }
+ else
+ {
+  DMA_Timestamp = std::max<sscpu_timestamp_t>(DMA_Timestamp, et - 128);
+  *nt = et + ((et < DMA_SGEndTimestamp) ? 32 : 128);
+ }
+
+ return true;
+}
+
 #ifdef MDFN_ENABLE_DEV_BUILD
 void SH7095::CheckDMARace(uint32 addr, uint32 size, bool write)
 {

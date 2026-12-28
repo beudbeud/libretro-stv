@@ -1728,6 +1728,19 @@ sscpu_timestamp_t SCU_UpdateDMA(sscpu_timestamp_t timestamp)
  return SCU_DMA_RunUntil;
 }
 
+// SCU_UpdateDMA() when no level is active, which is nearly always. Returns false, having changed nothing, otherwise.
+static INLINE bool SCU_IdleUpdateDMA(const sscpu_timestamp_t timestamp, sscpu_timestamp_t* nt)
+{
+ if(DMALevel[0].Active | DMALevel[1].Active | DMALevel[2].Active)
+  return false;
+
+ SCU_DMA_TimeCounter = std::max<int32>(std::min<int32>(SCU_DMA_RunUntil, timestamp), SCU_DMA_TimeCounter);
+ SCU_DMA_RunUntil = timestamp + DMA_UpdateTimingGran;
+ *nt = SCU_DMA_RunUntil;
+
+ return true;
+}
+
 //
 // Check to see if DMA is active, and if so, force the highest-priority DMA
 // to finish early(kind of hacky).

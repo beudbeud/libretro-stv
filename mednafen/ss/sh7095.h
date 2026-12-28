@@ -418,6 +418,7 @@ class SH7095 final
  void DMA_CheckEnterBurstHack(void);
  void DMA_DoTransfer(unsigned ch);
  sscpu_timestamp_t DMA_Update(sscpu_timestamp_t);	// Takes/return external timestamp
+ bool DMA_IdleUpdate(const sscpu_timestamp_t et, sscpu_timestamp_t* nt);
  void DMA_StartSG(void);
 
  void DMA_RecalcRunning(void);
