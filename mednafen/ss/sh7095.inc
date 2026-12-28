@@ -195,6 +195,11 @@ void SH7095::RecalcMRWFP_0(void)
  }
  #undef MAHL_
  #undef MAHL
+
+ if(!(CCR & CCR_CE) || EIC_Setting)
+  MemReadInlineHit = INLINE_HIT_OFF;
+ else
+  MemReadInlineHit = CBH_Setting ? INLINE_HIT_BYPASS : INLINE_HIT_CACHE;
 }
 
 void SH7095::RecalcMRWFP_1_7(void)
@@ -3444,12 +3449,43 @@ static const uint8 InstrDecodeTab[65536] =
 #define ExtBusRead(T, BurstHax, A) ExtBusRead_NI<which, false, T, BurstHax>(A)
 #define ExtBusWrite(T, A, V) ExtBusWrite_NI<which, false, T>(A, V)
 
+//
+// Serves a data read that hits the data cache without the call through MRFP*[0], with the same effects as MemRead() on a
+// hit: MA_until, LRU, and the cache bypass hack. Returns false, having changed nothing, for anything else(other region,
+// misaligned address, miss, instruction cache emulation).
+//
+template<typename T>
+INLINE bool SH7095::MemRead_CacheHit(const uint32 A, T* v)
+{
+ if(((A >> 29) | (A & (sizeof(T) - 1))) || !MemReadInlineHit)
+  return false;
+
+ const unsigned ena = (A >> 4) & 0x3F;
+ CacheEntry* const cent = &Cache[ena];
+ const int way_match = Cache_FindWay(cent, A & (0x7FFFF << 10));
+
+ if(MDFN_UNLIKELY(way_match < 0))
+  return false;
+
+ MA_until = std::max<sscpu_timestamp_t>(MA_until, timestamp + 1);
+ Cache_LRU[ena] = (Cache_LRU[ena] & LRU_Update_Tab[way_match].AND) | LRU_Update_Tab[way_match].OR;
+
+ if(MemReadInlineHit == INLINE_HIT_BYPASS && FMIsWriteable[A >> SH7095_EXT_MAP_GRAN_BITS])
+  *v = ne16_rbo_be<T>(SH7095_FastMap[A >> SH7095_EXT_MAP_GRAN_BITS], A);
+ else
+  *v = MDFN_densb<T, true>(&cent->Data[way_match][NE32ASU8_IDX_ADJ(T, A & 0x0F)]);
+
+ return true;
+}
+
+#define MemReadData(T, handlers, A, outval) { const uint32 mrd_A = (A); T mrd_v; if(!MemRead_CacheHit<T>(mrd_A, &mrd_v)) mrd_v = handlers[mrd_A >> 29](mrd_A); outval = mrd_v; }
+
 #define MemReadInstr(A, outval) { outval = (MRFPI[(A) >> 29](A)); }
-#define MemRead8(A, outval) { outval = (MRFP8[(A) >> 29](A)); }
-#define MemRead16(A, outval) { outval = (MRFP16[(A) >> 29](A)); }
-#define MemRead32(A, outval) { outval = (MRFP32[(A) >> 29](A)); }
-#define MemRead16_I(A, outval) { outval = (MRFP16_I[(A) >> 29](A)); }
-#define MemRead32_I(A, outval) { outval = (MRFP32_I[(A) >> 29](A)); }
+#define MemRead8(A, outval) MemReadData(uint8, MRFP8, A, outval)
+#define MemRead16(A, outval) MemReadData(uint16, MRFP16, A, outval)
+#define MemRead32(A, outval) MemReadData(uint32, MRFP32, A, outval)
+#define MemRead16_I(A, outval) MemReadData(uint16, MRFP16_I, A, outval)
+#define MemRead32_I(A, outval) MemReadData(uint32, MRFP32_I, A, outval)
 
 #define MemWrite8(A, V) MWFP8[(A) >> 29]((A), (V));
 #define MemWrite16(A, V) MWFP16[(A) >> 29]((A), (V));

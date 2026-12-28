@@ -206,6 +206,13 @@ class SH7095 final
  void (MDFN_FASTCALL *MWFP16[8])(uint32 A, uint16);
  void (MDFN_FASTCALL *MWFP32[8])(uint32 A, uint32);
 
+ // How region 0's data read handlers treat a data cache hit, for MemRead_CacheHit(). Derived in RecalcMRWFP_0().
+ enum : uint8 { INLINE_HIT_OFF, INLINE_HIT_CACHE, INLINE_HIT_BYPASS };
+ uint8 MemReadInlineHit;
+
+ template<typename T>
+ bool MemRead_CacheHit(const uint32 A, T* v);
+
  void RecalcMRWFP_0(void);
  void RecalcMRWFP_1_7(void);
 
